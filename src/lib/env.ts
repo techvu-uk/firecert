@@ -28,6 +28,10 @@ export const env = {
     get pass() { return process.env.SMTP_PASS ?? ""; },
     get from() { return process.env.SMTP_FROM ?? "FireCert <no-reply@example.com>"; },
   },
+  /** Brevo email API key. When set, email is sent over HTTPS through Brevo instead of SMTP. */
+  get brevoApiKey() {
+    return process.env.BREVO_API_KEY ?? "";
+  },
   get officeEmail() {
     return process.env.OFFICE_NOTIFY_EMAIL ?? "";
   },

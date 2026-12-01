@@ -33,6 +33,7 @@ const email: Channel = {
   name: "email",
   enabled: () => true, // falls back to logging when SMTP isn't configured
   async send(msg) {
+    if (env.brevoApiKey) return brevoSend(msg);
     if (!env.smtp.host) {
       console.info(`[email:dev] To: ${msg.to} | ${msg.subject}\n${msg.text}`);
       return { status: "LOGGED" };
@@ -42,6 +43,11 @@ const email: Channel = {
       port: env.smtp.port,
       secure: env.smtp.port === 465,
       auth: env.smtp.user ? { user: env.smtp.user, pass: env.smtp.pass } : undefined,
+      // Fail fast if the mail server can't be reached (e.g. SMTP ports blocked by the host),
+      // so issuing a certificate is never held up for minutes by email.
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 30_000,
     });
     const info = await transporter.sendMail({
       from: env.smtp.from,
@@ -58,6 +64,35 @@ const email: Channel = {
     return { status: "SENT", providerId: info.messageId };
   },
 };
+
+/** "TechVu <info@techvu.co.uk>" -> { name, email } */
+export function parseFrom(from: string): { name?: string; email: string } {
+  const m = from.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  if (m) return m[1].trim() ? { name: m[1].trim(), email: m[2].trim() } : { email: m[2].trim() };
+  return { email: from.trim() };
+}
+
+/** Sends through Brevo's HTTPS API (works on hosts that block SMTP ports). */
+async function brevoSend(msg: OutgoingMessage): Promise<SendResult> {
+  const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: { "api-key": env.brevoApiKey, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      sender: parseFrom(env.smtp.from),
+      to: [{ email: msg.to }],
+      subject: msg.subject,
+      textContent: msg.text,
+      ...(msg.html ? { htmlContent: msg.html } : {}),
+      ...(msg.attachments?.length
+        ? { attachment: msg.attachments.map((a) => ({ name: a.filename, content: Buffer.from(a.content).toString("base64") })) }
+        : {}),
+    }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  const json = (await res.json().catch(() => ({}))) as { messageId?: string; message?: string };
+  if (!res.ok) throw new Error(`Brevo error ${res.status}: ${json.message ?? "unknown"}`);
+  return { status: "SENT", providerId: json.messageId };
+}
 
 async function twilioSend(from: string, to: string, body: string): Promise<SendResult> {
   const { sid, token } = env.twilio;

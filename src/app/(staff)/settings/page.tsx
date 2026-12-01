@@ -11,7 +11,11 @@ export default async function SettingsPage() {
   await requireUser(ADMIN);
   const c = await getCompany();
   const channels = [
-    { name: "Email", on: !!env.smtp.host, note: env.smtp.host ? `via ${env.smtp.host}` : "Not configured – emails are logged only" },
+    {
+      name: "Email",
+      on: !!(env.brevoApiKey || env.smtp.host),
+      note: env.brevoApiKey ? `via Brevo API, from ${env.smtp.from}` : env.smtp.host ? `via ${env.smtp.host}` : "Not configured – emails are logged only",
+    },
     { name: "SMS", on: !!(env.twilio.sid && env.twilio.smsFrom), note: env.twilio.smsFrom ? `from ${env.twilio.smsFrom}` : "Add Twilio settings to enable" },
     { name: "WhatsApp", on: !!(env.twilio.sid && env.twilio.whatsappFrom), note: env.twilio.whatsappFrom ? "Twilio WhatsApp" : "Add Twilio WhatsApp settings to enable" },
   ];

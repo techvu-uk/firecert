@@ -48,6 +48,7 @@ Then:
 | `STORAGE_DIR` | ✔ | Persistent folder for PDFs and photos |
 | `CRON_SECRET` | ✔ | 8+ characters; protects the reminders endpoint |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | for email | Any SMTP provider: Microsoft 365, Google Workspace, Postmark, SendGrid, Amazon SES… |
+| `BREVO_API_KEY` | optional | Sends email through Brevo's HTTPS API instead of SMTP. Use this where the host blocks SMTP ports (e.g. Render free plan). `SMTP_FROM` is still used as the sender and must be a sender verified in Brevo. |
 | `OFFICE_NOTIFY_EMAIL` | optional | Receives the daily overdue/due-soon summary |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_SMS_FROM` | for SMS | |
 | `TWILIO_WHATSAPP_FROM` | for WhatsApp | e.g. `whatsapp:+447…`. Needs an approved WhatsApp sender and message templates in Twilio. |
