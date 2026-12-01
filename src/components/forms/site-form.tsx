@@ -2,8 +2,7 @@ import { ActionForm, Checkbox, FormGrid, Input, Select, SubmitButton, Textarea }
 import { Card } from "@/components/ui";
 import type { Site } from "@/db/schema";
 import type { ActionState } from "@/lib/action-state";
-import { SYSTEM_TYPES } from "@/forms/definitions/shared";
-import { SYSTEM_CATEGORIES } from "@/server/validation";
+import { SiteSystemFields } from "./site-system-fields";
 
 export function SiteForm({
   action,
@@ -43,25 +42,7 @@ export function SiteForm({
         </FormGrid>
       </Card>
 
-      <Card className="space-y-4 p-4 sm:p-6">
-        <h2 className="font-semibold">Fire alarm system</h2>
-        <p className="-mt-2 text-sm text-ink-500">These details pre-fill every certificate for this site.</p>
-        <FormGrid>
-          <Input name="systemCategory" label="System category" defaultValue={s?.systemCategory} list="system-categories" placeholder="e.g. L2 or L2/M" help="BS 5839-1 category (or BS 5839-6 grade, e.g. L2 – Grade A)" />
-          <datalist id="system-categories">
-            {SYSTEM_CATEGORIES.map((c) => (
-              <option key={c} value={c} />
-            ))}
-          </datalist>
-          <Select name="systemType" label="System type" defaultValue={s?.systemType} placeholder="Select…" options={SYSTEM_TYPES} />
-          <Input name="panelMake" label="Panel manufacturer" defaultValue={s?.panelMake} />
-          <Input name="panelModel" label="Panel model" defaultValue={s?.panelModel} />
-          <Input name="panelLocation" label="Panel location" defaultValue={s?.panelLocation} />
-          <Input name="zoneCount" label="Number of zones" type="number" inputMode="numeric" min={0} defaultValue={s?.zoneCount ?? ""} />
-        </FormGrid>
-        <Checkbox name="arcConnected" label="Connected to an Alarm Receiving Centre (ARC)" defaultChecked={s?.arcConnected} />
-        <Input name="arcDetails" label="ARC name / account number" defaultValue={s?.arcDetails} />
-      </Card>
+      <SiteSystemFields site={s} />
 
       <Card className="space-y-4 p-4 sm:p-6">
         <h2 className="font-semibold">Servicing</h2>
@@ -72,7 +53,7 @@ export function SiteForm({
             label="Fire alarm service interval"
             defaultValue={String(s?.serviceIntervalMonths ?? defaultInterval)}
             options={[1, 3, 4, 6, 12].map((m) => ({ value: String(m), label: m === 1 ? "Monthly" : `Every ${m} months` }))}
-            help="BS 5839-1 recommends periodic inspection at intervals not exceeding 6 months."
+            help="Commercial (BS 5839-1): not more than 6 months. Residential (BS 5839-6): Grade A 6 months; Grade C, D and F normally 12 months where servicing is agreed."
           />
           <Select
             name="assignedEngineerId"

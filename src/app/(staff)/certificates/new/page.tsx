@@ -3,7 +3,7 @@ import { db } from "@/db";
 import { customers, sites } from "@/db/schema";
 import { Card, EmptyState, PageHeader, RowLink } from "@/components/ui";
 import { IconSearch } from "@/components/icons";
-import { activeForms } from "@/forms/registry";
+import { formsForSite } from "@/forms/registry";
 import { requireUser, STAFF } from "@/server/auth";
 import { createCertificateAction } from "@/app/actions/certificates";
 
@@ -20,7 +20,7 @@ export default async function NewCertificate({ searchParams }: { searchParams: P
         <div className="mx-auto max-w-2xl">
           <PageHeader title="Choose certificate type" subtitle={`${site.name} · ${site.customer.name}`} back={{ href: "/certificates/new", label: "Choose a different site" }} />
           <div className="grid gap-3">
-            {activeForms().map((f) => (
+            {formsForSite(site).primary.map((f) => (
               <form key={f.id} action={createCertificateAction.bind(null, site.id, f.id)}>
                 <button className="w-full rounded-xl border border-ink-200 bg-white p-4 text-left shadow-sm transition hover:border-brand-300 hover:bg-brand-50/40">
                   <div className="font-semibold">{f.shortTitle}</div>
@@ -28,6 +28,21 @@ export default async function NewCertificate({ searchParams }: { searchParams: P
                 </button>
               </form>
             ))}
+            {formsForSite(site).other.length > 0 && (
+              <details className="rounded-xl border border-ink-200 bg-white p-4">
+                <summary className="cursor-pointer text-sm font-medium text-ink-600">Other certificate types</summary>
+                <div className="mt-3 grid gap-3">
+            {formsForSite(site).other.map((f) => (
+              <form key={f.id} action={createCertificateAction.bind(null, site.id, f.id)}>
+                <button className="w-full rounded-xl border border-ink-200 bg-white p-4 text-left shadow-sm transition hover:border-brand-300 hover:bg-brand-50/40">
+                  <div className="font-semibold">{f.shortTitle}</div>
+                  <div className="mt-0.5 text-sm text-ink-500">{f.description}</div>
+                </button>
+              </form>
+            ))}
+                </div>
+              </details>
+            )}
           </div>
         </div>
       );

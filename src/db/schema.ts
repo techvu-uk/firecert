@@ -133,6 +133,8 @@ export const sites = pgTable(
     contactName: text("contact_name").notNull().default(""),
     contactEmail: text("contact_email").notNull().default(""),
     contactPhone: text("contact_phone").notNull().default(""),
+    // COMMERCIAL (BS 5839-1) or RESIDENTIAL (BS 5839-6)
+    premisesType: text("premises_type").notNull().default("COMMERCIAL"),
     systemCategory: text("system_category").notNull().default(""),
     systemType: text("system_type").notNull().default(""),
     panelMake: text("panel_make").notNull().default(""),

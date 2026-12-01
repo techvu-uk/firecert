@@ -11,6 +11,8 @@ import { installationCommissioningV1 } from "./definitions/installation-commissi
 import { remedialWorksV1 } from "./definitions/remedial-works";
 import { designV1 } from "./definitions/design";
 import { emergencyLightingV1 } from "./definitions/emergency-lighting";
+import { domesticCommissioningV1 } from "./definitions/domestic-commissioning";
+import { domesticInspectionV1 } from "./definitions/domestic-inspection";
 import type { Field, FormData, FormDefinition, ScheduleEffect } from "./types";
 
 export function scheduleEffectFor(def: FormDefinition, data: FormData): ScheduleEffect {
@@ -23,6 +25,8 @@ export const ALL_FORMS: FormDefinition[] = [
   inspectionServicingV1,
   emergencyLightingV1,
   remedialWorksV1,
+  domesticCommissioningV1,
+  domesticInspectionV1,
 ];
 
 /** Latest non-retired version of each form, for "New certificate" menus. */
@@ -107,4 +111,26 @@ export function checkDefinition(def: FormDefinition): string[] {
   if (!vd || vd.type !== "date" || !vd.required)
     problems.push(`visitDateField "${def.visitDateField}" must be a required date field`);
   return problems;
+}
+
+/** Domestic (BS 5839-6 Grade C, D, F) certificate ids. */
+const DOMESTIC_FORM_IDS = ["bs5839-6-commissioning", "bs5839-6-inspection-servicing"];
+/** Forms that apply to any premises. */
+const ANY_PREMISES_FORM_IDS = ["bs5266-periodic-inspection", "fire-alarm-remedial-report"];
+
+/**
+ * Splits the "New certificate" menu for a site into the forms that match its premises type
+ * (shown first) and the rest (shown under "Other certificate types").
+ * Residential Grade A systems are certified on the BS 5839-1 forms (BS 5839-6 Annex D).
+ */
+export function formsForSite(site: { premisesType?: string | null; systemCategory?: string | null }) {
+  const forms = activeForms();
+  const gradeA = /\bGRADE\s*A\b/i.test(String(site.systemCategory ?? ""));
+  const domestic = site.premisesType === "RESIDENTIAL" && !gradeA;
+  const matches = (f: FormDefinition) =>
+    ANY_PREMISES_FORM_IDS.includes(f.id) || (domestic ? DOMESTIC_FORM_IDS.includes(f.id) : !DOMESTIC_FORM_IDS.includes(f.id));
+  const primary = forms.filter(matches);
+  // Domestic certificates first for residential sites
+  if (domestic) primary.sort((a, b) => Number(!DOMESTIC_FORM_IDS.includes(a.id)) - Number(!DOMESTIC_FORM_IDS.includes(b.id)));
+  return { primary, other: forms.filter((f) => !matches(f)) };
 }

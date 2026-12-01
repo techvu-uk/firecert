@@ -105,6 +105,8 @@ Common options: `required`, `help`, `width: "half" | "third"`, `showIf: { field,
 | Fire Alarm Inspection & Servicing | BS 5839-1:2025 Annex G model, Parts 1–11, items 1–57 |
 | Emergency Lighting Inspection | BS 5266-1:2025 Annex M model, Parts 1–11, items 1–19 |
 | Fault / Remedial Report | TechVu report |
+| Domestic Design, Installation & Commissioning | BS 5839-6:2019+A1:2020 Annex E model (Grades C, D, F), Clause 23.3 commissioning, Clause 24 user instructions, device schedule |
+| Domestic Inspection & Servicing | BS 5839-6:2019+A1:2020 Annex H model (Grades C, D, F), Clause 26 / Table 3, items 1–20. Grade A dwellings use the BS 5839-1 forms |
 
 `scripts/sample-pdfs.ts` renders a sample of each from the example data in `tests/fixtures.ts`. Run it after any layout change.
 

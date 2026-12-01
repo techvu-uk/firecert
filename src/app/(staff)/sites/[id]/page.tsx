@@ -1,4 +1,5 @@
 import { desc, eq } from "drizzle-orm";
+import { premisesLabel } from "@/lib/premises";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { db } from "@/db";
@@ -6,7 +7,7 @@ import { sites, users, visits } from "@/db/schema";
 import { Alert, Badge, Button, Card, CardHeader, DetailList, EmptyState, LinkButton, PageHeader, RowLink } from "@/components/ui";
 import { CertStatusBadge, DueBadge, formTitle, OutcomeBadge } from "@/components/status";
 import { IconEdit } from "@/components/icons";
-import { activeForms } from "@/forms/registry";
+import { formsForSite } from "@/forms/registry";
 import { serviceKind } from "@/lib/service-kinds";
 import { formatUK, formatUKDateTime } from "@/lib/dates";
 import { requireUser, STAFF } from "@/server/auth";
@@ -37,6 +38,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
     .sort((x, y) => x.dueDate.localeCompare(y.dueDate));
   const visible = certs.filter((c) => c.cert.status !== "DRAFT" || isAdmin || c.engineer.id === user.id);
 
+  const menu = formsForSite(site);
   return (
     <>
       <PageHeader
@@ -67,7 +69,7 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
             <Card>
               <CardHeader title="Start a certificate" subtitle="System details are filled in from this site automatically." />
               <div className="grid gap-2 p-4 sm:grid-cols-3 sm:p-5">
-                {activeForms().map((f) => (
+                {menu.primary.map((f) => (
                   <form key={f.id} action={createCertificateAction.bind(null, id, f.id)}>
                     <button className="flex h-full w-full flex-col items-start rounded-lg border border-ink-200 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50/50">
                       <span className="text-sm font-semibold">{f.shortTitle}</span>
@@ -76,6 +78,21 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
                   </form>
                 ))}
               </div>
+              {menu.other.length > 0 && (
+                <details className="border-t border-ink-100 px-4 py-3 sm:px-5">
+                  <summary className="cursor-pointer text-sm font-medium text-ink-600">Other certificate types</summary>
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    {menu.other.map((f) => (
+                  <form key={f.id} action={createCertificateAction.bind(null, id, f.id)}>
+                    <button className="flex h-full w-full flex-col items-start rounded-lg border border-ink-200 p-3 text-left transition hover:border-brand-300 hover:bg-brand-50/50">
+                      <span className="text-sm font-semibold">{f.shortTitle}</span>
+                      <span className="mt-0.5 text-xs text-ink-500">{f.description}</span>
+                    </button>
+                  </form>
+                ))}
+                  </div>
+                </details>
+              )}
             </Card>
           )}
 
@@ -144,10 +161,11 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
               items={[
                 { label: "Address", value: [site.addressLines, site.postcode].filter(Boolean).join("\n") },
                 { label: "Contact", value: [site.contactName, site.contactEmail, site.contactPhone].filter(Boolean).join("\n") || "Uses customer contact" },
+                { label: "Premises", value: premisesLabel(site.premisesType) },
                 { label: "Category", value: site.systemCategory },
                 { label: "System", value: [site.systemType, site.panelMake, site.panelModel].filter(Boolean).join(" · ") },
-                { label: "Panel location", value: site.panelLocation },
-                { label: "Zones", value: site.zoneCount?.toString() ?? "" },
+                ...(site.premisesType === "RESIDENTIAL" && !site.panelLocation ? [] : [{ label: "Panel location", value: site.panelLocation }]),
+                ...(site.premisesType === "RESIDENTIAL" && site.zoneCount == null ? [] : [{ label: "Zones", value: site.zoneCount?.toString() ?? "" }]),
                 { label: "ARC", value: site.arcConnected ? site.arcDetails || "Yes" : "No" },
                 { label: "Engineer", value: site.assignedEngineer?.name ?? "" },
                 { label: "Access notes", value: site.accessNotes },

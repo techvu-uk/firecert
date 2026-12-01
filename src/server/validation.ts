@@ -1,5 +1,6 @@
 /** Input schemas for admin screens (customers, sites, users, settings). */
 import { z } from "zod";
+import { PANEL_GRADES, buildResidentialCategory } from "@/lib/premises";
 
 const text = (max = 200) => z.string().trim().max(max, `Maximum ${max} characters`);
 const optEmail = z
@@ -41,29 +42,52 @@ export const customerSchema = z
 
 export const SYSTEM_CATEGORIES = ["M", "L1", "L2", "L3", "L4", "L5", "P1", "P2", "L1/M", "L2/M", "L3/M", "L4/M", "L5/M", "P1/M", "P2/M", "LD1 – Grade A", "LD2 – Grade A", "LD3 – Grade A", "L2 – Grade A"];
 
-export const siteSchema = z.object({
+const siteFields = z.object({
   name: text().min(1, "Required"),
   addressLines: text(500).min(1, "Required"),
   postcode: text(12).min(1, "Required"),
   contactName: text(),
   contactEmail: optEmail,
   contactPhone: optPhone,
-  systemCategory: text(40),
-  systemType: text(50),
-  panelMake: text(),
-  panelModel: text(),
-  panelLocation: text(),
+  premisesType: z.enum(["COMMERCIAL", "RESIDENTIAL"]).catch("COMMERCIAL"),
+  systemCategory: text(40).default(""),
+  residentialGrade: z.enum(["", "A", "C", "D1", "D2", "F1", "F2"]).catch(""),
+  residentialLife: z.enum(["", "LD1", "LD2", "LD3", "NONE"]).catch(""),
+  residentialProperty: z.enum(["", "NONE", "PD1", "PD2"]).catch("NONE"),
+  systemType: text(50).default(""),
+  panelMake: text().default(""),
+  panelModel: text().default(""),
+  panelLocation: text().default(""),
   zoneCount: z.preprocess(
     (v) => (v === "" || v === undefined ? null : Number(v)),
     z.number().int("Whole number").min(0).max(9999).nullable(),
   ),
   arcConnected: checkbox,
-  arcDetails: text(),
+  arcDetails: text().default(""),
   serviceIntervalMonths: z.preprocess((v) => Number(v), z.number().int().min(1, "1–24 months").max(24, "1–24 months")),
   assignedEngineerId: z.string().trim(),
   accessNotes: text(5000),
   nextServiceDue: optDate,
   nextElDue: optDate,
+})
+  .superRefine((v, ctx) => {
+    if (v.premisesType !== "RESIDENTIAL") return;
+    if (!v.residentialGrade) ctx.addIssue({ code: "custom", path: ["residentialGrade"], message: "Choose the grade" });
+    if (!v.residentialLife) ctx.addIssue({ code: "custom", path: ["residentialLife"], message: "Choose the category" });
+  });
+
+/** Site form input. Residential sites store "LD2 – Grade D1" in systemCategory and drop fields that don't apply. */
+export const siteSchema = siteFields.transform(({ residentialGrade, residentialLife, residentialProperty, ...v }) => {
+  if (v.premisesType !== "RESIDENTIAL") return v;
+  const hasPanel = PANEL_GRADES.includes(residentialGrade);
+  return {
+    ...v,
+    systemCategory: buildResidentialCategory(residentialGrade, residentialLife, residentialProperty),
+    panelMake: hasPanel ? v.panelMake : "",
+    panelModel: hasPanel ? v.panelModel : "",
+    panelLocation: hasPanel ? v.panelLocation : "",
+    zoneCount: residentialGrade === "A" ? v.zoneCount : null,
+  };
 });
 
 export const userSchema = z.object({

@@ -17,10 +17,10 @@ export function success(message: string, detail?: string): ActionState {
 }
 
 /** Converts zod issues into { field: message }. */
-export function zodErrors(issues: { path: (string | number)[]; message: string }[]): Record<string, string> {
+export function zodErrors(issues: readonly { path: readonly PropertyKey[]; message: string }[]): Record<string, string> {
   const out: Record<string, string> = {};
   for (const i of issues) {
-    const k = i.path.join(".");
+    const k = i.path.map(String).join(".");
     if (!out[k]) out[k] = i.message;
   }
   return out;

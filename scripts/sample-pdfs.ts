@@ -7,7 +7,7 @@ import { getForm } from "../src/forms/registry";
 import { validateForm } from "../src/forms/validate";
 import type { FormData } from "../src/forms/types";
 import { renderCertificatePdf, type PdfMeta } from "../src/server/pdf/certificate-pdf";
-import { completeDesign, completeEmergencyLighting, completeInspection, completeInstallation } from "../tests/fixtures";
+import { completeDesign, completeDomesticCommissioning, completeDomesticInspection, completeEmergencyLighting, completeInspection, completeInstallation } from "../tests/fixtures";
 
 const sig = { image: readFileSync("scripts/sample-signature.txt", "utf8").trim(), signedAt: "2026-11-03T10:00:00Z" };
 const company: PdfMeta["company"] = {
@@ -36,6 +36,8 @@ const jobs: [string, string, FormData, typeof watford, string, Record<string, st
   ["installation-commissioning", "bs5839-installation-commissioning", completeInstallation, watford, "TV-2026-000102", { nextServiceDue: "2027-05-03" }],
   ["fire-alarm-inspection-servicing", "bs5839-inspection-servicing", completeInspection, vernon, "TV-2026-000103", { nextServiceDue: "2027-04-27" }],
   ["emergency-lighting-inspection", "bs5266-periodic-inspection", completeEmergencyLighting, vernon, "TV-2026-000104", { nextInspectionDue: "2027-10-27" }],
+  ["domestic-commissioning", "bs5839-6-commissioning", completeDomesticCommissioning, vernon, "TV-2026-000105", { nextServiceDue: "2027-11-03" }],
+  ["domestic-inspection-servicing", "bs5839-6-inspection-servicing", completeDomesticInspection, vernon, "TV-2026-000106", { nextServiceDue: "2027-10-27" }],
 ];
 
 (async () => {
