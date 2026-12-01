@@ -114,3 +114,23 @@ describe("BS 5839-6 domestic certificates", () => {
     expect(validateForm(commissioning, commissioning.prefill!(ctx), "draft", TODAY).ok).toBe(true);
   });
 });
+
+describe("site category suggestions", () => {
+  it("include every domestic grade and prefill the domestic forms", async () => {
+    const { SYSTEM_CATEGORIES } = await import("@/server/validation");
+    for (const g of ["C", "D1", "D2", "F1", "F2"]) expect(SYSTEM_CATEGORIES).toContain(`LD2 – Grade ${g}`);
+    expect(SYSTEM_CATEGORIES).toContain("L2"); // BS 5839-1 options unchanged
+    const ctx = {
+      today: TODAY,
+      site: { name: "", address: "", postcode: "", systemCategory: "LD3 – Grade F1", systemType: "", panelMake: "", panelModel: "", panelLocation: "", zoneCount: null, arcConnected: false, arcDetails: "", serviceIntervalMonths: 12 },
+      customer: { name: "", accountRef: "" },
+      contact: { name: "", phone: "", email: "" },
+      engineer: { name: "A", position: "", qualification: "" },
+      company: { name: "Techvu Ltd" },
+      previousCertificates: {},
+    };
+    const p = commissioning.prefill!(ctx);
+    expect(p.lifeCategory).toBe("LD3");
+    expect(p.grade).toBe("F1");
+  });
+});
